@@ -1,39 +1,31 @@
 # Révision
 
-A local English-to-French flashcard reviewer. Run `node review.mjs` with Node 22+ and open the printed loopback URL. On macOS add `--open` to launch your browser. Stop with Control-C. No package install is needed for review.
+> **Révision’s original application code was built entirely with ChatGPT.**
 
-## Private data
+Review flashcards on any subject in any language. Révision stores each card, its FSRS schedule and review history in one plain JSON file. You can version your deck with Git and sync it through GitHub without a database. The current interface labels and optional audio assume French study.
 
-The first launch creates a sample card and FSRS defaults under `~/.revision`. Choose another external directory with `REVISION_DATA="$HOME/my-deck" node review.mjs`. Keep that folder private. Back up its cards and parameters.json together.
+## Quick start
 
-Add a uniquely named UTF-8 file such as `cards/weather.json` containing `{"front":"It is raining.","back":"Il pleut."}`. Keep filenames stable. Edit only front and back, preserving schedule and history. Refresh after edits. Reviews use atomic file replacement and reject stale ratings. Use one writer at a time.
-
-## Practice
-
-Press Space to reveal. Press R or click Listen for SIWIS Medium after generating clips. Change speed to replay, starting at 0.8×. Choose 1 Again, 2 Hard, 3 Good or 4 Easy outside the menus. New cards count as due.
-
-## Optional SIWIS Medium pronunciation
-
-The reviewer works offline without audio. To render French answers locally, first launch the reviewer to create a deck. Use Python 3.10+ and install the external Piper CLI in a private environment. For macOS or Linux, run the following in the app directory, adjusting the data folder if necessary.
+With Git and Node.js 22 or newer installed, run these commands in a terminal.
 
 ```sh
-export REVISION_DATA="$HOME/.revision"
-cache="$REVISION_DATA/.voices"
-mkdir -p "$cache"
-python3 -m venv "$cache/env"
-"$cache/env/bin/python" -m pip install piper-tts==1.9.2
-base=https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium/fr_FR-siwis-medium
-curl -fL "$base.onnx" -o "$cache/medium.onnx"
-curl -fL "$base.onnx.json" -o "$cache/medium.onnx.json"
-PIPER="$cache/env/bin/piper" python3 voices.py
+git clone https://github.com/SebastianMusic/revision.git
+cd revision
+node review.mjs
 ```
 
-Repeat the final command after editing French answers and refresh the browser. Clips are keyed by the SHA-256 of each answer. Old recordings remain private in the cache. No online synthesis is used.
+Open the local URL printed in the terminal. Keep the server running until you finish, then press **Ctrl+C**.
 
-Run `node test.mjs` for isolated synthetic tests. See [third-party notices](NOTICES.md). Keep data, generated audio and virtual environments outside the source tree.
+On first launch, Révision creates a separate deck in `~/.revision/`. Replace the starter card in `~/.revision/cards/example.json` before reviewing it.
 
-## License
+```json
+{"front":"What is the chemical symbol for gold?","back":"Au"}
+```
 
-Révision’s original source code is licensed under the [GNU General Public License, version 3 only](LICENSE) (SPDX identifier `GPL-3.0-only`).
+Refresh the page. Press **Space** to reveal, then **1** Again, **2** Hard, **3** Good or **4** Easy. Ratings save immediately. Add cards as separate JSON files with unique, stable filenames. When editing reviewed cards, change only `front` and `back`.
 
-The bundled ts-fsrs module retains its [MIT license](vendor/LICENSE). External tools, model weights, datasets, personal decks and generated recordings are outside this license grant. See [third-party notices](NOTICES.md).
+## Version your deck
+
+Use a separate Git repository in `~/.revision/`. Track `cards/` and `parameters.json` together. Leave `.voices/` untracked. Choose a private GitHub repository for personal decks. To use another folder, set `REVISION_DATA` to its absolute path outside the app before launching.
+
+[GPL-3.0-only for original code](LICENSE) · [ts-fsrs MIT license](vendor/LICENSE) · [Third-party notices](NOTICES.md)
