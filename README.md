@@ -1,8 +1,13 @@
 # Révision
 
-> **Révision’s original application code was built entirely with ChatGPT.**
+> **Révision’s application code was built entirely with ChatGPT.**
 
-Review flashcards on any subject in any language. Révision stores each card, its FSRS schedule and review history in one plain JSON file. You can version your deck with Git and sync it through GitHub without a database. The current interface labels and optional audio assume French study.
+Review flashcards locally on any subject in any language. The interface uses French study labels.
+
+## Why use Révision?
+
+- **Version your deck with Git.** Anki stores cards in a [collection database](https://docs.ankiweb.net/manual/files). Révision stores each card, its FSRS schedule and review history in one readable JSON file. Use Git to inspect diffs and restore individual cards.
+- **Practise French with optional text-to-speech.** The included [script](voices.py) generates audio locally using separately installed Piper and the SIWIS Medium model. Replay answers at your own speed.
 
 ## Quick start
 
