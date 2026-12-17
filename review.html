@@ -1,0 +1,124 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Révision · French</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f4ee;color:#173f39;font:16px system-ui}
+main{width:min(92%,750px);margin:7vh auto}
+header,nav,footer{display:flex;justify-content:space-between;align-items:center;gap:10px}
+header{font:bold 27px Georgia}
+i{display:inline-block;width:26px;height:18px;background:linear-gradient(90deg,#395c99 33%,white 33% 66%,#d86b51 66%);margin-right:10px}
+small,footer{font:14px system-ui;color:#56716a}
+article{background:#fffefa;border:1px solid #deded4;border-radius:22px;padding:42px 6%;margin:25px 0;box-shadow:0 10px 28px #243c3010;text-align:center}
+label{font:bold 12px system-ui;letter-spacing:2px;color:#617c74}
+h1,h2{font:normal clamp(26px,4vw,40px)/1.22 Georgia;overflow-wrap:anywhere}
+h2{color:#166f60}
+section{border-top:1px solid #e2e5db;min-height:155px;padding-top:24px;margin-top:36px}
+button{border:0;border-radius:13px;padding:16px 2px;flex:1;font:bold 16px system-ui;color:#173f39;cursor:pointer;background:#deebe6}
+button:hover{filter:brightness(.95)}
+button:only-child{background:#174f46;color:white}
+button small{display:block;margin-top:4px;color:inherit;font-size:13px;font-weight:400}
+button:nth-child(1):not(:only-child){background:#f9e0da}
+button:nth-child(2){background:#f9edcf}
+button:nth-child(4){background:#dde9f9}
+@media(max-width:540px){nav{gap:4px}button{font-size:13px}header{font-size:21px}small,footer{font-size:12px}article{padding:28px 4%}}
+#sound{margin:0 auto 24px}
+#sound div{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#sound button,select{border:1px solid #bed3c9;background:#f2f7f2;border-radius:10px;color:#174f46;padding:10px;font:15px system-ui;max-width:100%}
+#sound button{background:#174f46;color:white;flex:none;min-width:105px}
+#status{display:block;margin-top:6px}
+</style>
+<main>
+<header><span><i></i>Révision</span><small id="counts"></small></header>
+<article aria-live="polite">
+<label id="label"></label><h1></h1>
+<section><label id="hint"></label><h2 lang="fr"></h2></section>
+<div id="sound" hidden><div>
+<button id="listen">▶ Listen</button>
+<small style="align-self:center">SIWIS Medium</small>
+<select id="speed" aria-label="Playback speed">
+<option value=".5">0.5×</option><option value=".65">0.65×</option>
+<option value=".8" selected>0.8×</option><option value=".9">0.9×</option>
+<option value="1">1×</option><option value="1.2">1.2×</option></select>
+</div><small id="status" role="status"></small></div>
+<nav></nav>
+</article>
+<footer><span>French · FSRS</span><span id="keys"></span></footer>
+</main>
+<script>
+const el=s=>document.querySelector(s),put=(s,t)=>el(s).textContent=t
+let deck,busy=false,shown=false,timer
+function button(name,fn,sub){
+ const b=document.createElement('button')
+ b.textContent=name;b.onclick=fn
+ if(sub){const x=document.createElement('small');x.textContent=sub;b.append(x)}
+ el('nav').append(b)
+}
+function duration(ms){
+ for(const [size,u] of [[86400000,'d'],[3600000,'h'],[60000,'m'],[1000,'s']])
+ if(ms>=size)return Math.round(ms/size)+u
+ return 'now'
+}
+const speed=el('#speed'),listen=el('#listen')
+let player
+function stop(){
+ if(player){player.pause();player=null}
+ put('#status','')
+}
+function play(){
+ if(!shown||!deck.audio)return
+ stop()
+ const a=player=new Audio(deck.audio)
+ a.preservesPitch=true
+ a.playbackRate=Number(speed.value)
+ put('#listen','↻ Replay')
+ a.onended=()=>{if(player===a)player=null}
+ a.play().catch(()=>{if(player===a){player=null;put('#status','Playback failed. Check the clip and reload.')}})
+}
+listen.onclick=play
+speed.onchange=play
+window.addEventListener('pagehide',stop)
+function reveal(){
+ if(busy||shown||!deck?.count)return
+ shown=true
+ listen.disabled=speed.disabled=!deck.audio
+ if(!deck.audio)put('#status','Run voices.py to generate this clip, then reload.')
+ el("#sound").hidden=false;put("#listen","▶ Listen")
+ put('#hint','FRANÇAIS');put('h2',deck.back);put('#keys','R to listen · 1–4 to rate')
+ el('nav').replaceChildren()
+ ;['Again','Hard','Good','Easy'].forEach((n,i)=>button((i+1)+' '+n,()=>load(i+1),duration(deck.intervals[i])))
+}
+async function load(rating){
+ if(busy)return
+ stop();el("#sound").hidden=true;busy=true;shown=false;clearTimeout(timer)
+ el('nav').replaceChildren()
+ for(const s of ['#hint','h2','#keys','#counts','h1','#label'])put(s,'')
+ try{
+ const r=await fetch(rating?'/grade':'/deck',rating?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:deck.id,version:deck.version,rating})}:{})
+ const d=await r.json()
+ if(!r.ok)throw Error(d.error)
+ deck=d
+ put('#counts',d.count+' due · '+d.newCount+' new · '+d.total+' total')
+ if(d.count){
+ put('#label','ENGLISH → FRENCH');put('h1',d.front);put('#hint','Recall the French aloud')
+ button('Show answer',reveal);put('#keys','Space to reveal')
+ }else{
+ put('#label','SESSION COMPLETE');put('h1','À bientôt !')
+ put('#hint',d.next?'Next review · '+new Date(d.next).toLocaleString():'Add a card to get started')
+ button('Check again',()=>load())
+ if(d.next)timer=setTimeout(()=>load(),Math.min(2147483647,Math.max(1000,d.next-Date.now()+100)))
+ }
+ }catch(e){deck=null;put('h1','Review paused');put('#hint',e.message);button('Reload',()=>load())}
+ finally{busy=false}
+}
+document.addEventListener('keydown',e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey)return
+ if(e.target.tagName==='SELECT')return
+ if(shown&&e.code==='KeyR'&&!e.repeat)play()
+ if(shown&&e.code==='Space')return
+ if(e.code==='Space'){e.preventDefault();if(!e.repeat)reveal()}
+ if(!e.repeat&&shown&&/^[1-4]$/.test(e.key))load(Number(e.key))
+})
+load()
+</script>

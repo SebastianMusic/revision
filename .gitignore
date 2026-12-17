@@ -1,0 +1,12 @@
+*
+!/.gitignore
+!/review.mjs
+!/review.html
+!/test.mjs
+!/README.md
+!/voices.py
+!/vendor/
+!/vendor/LICENSE
+!/vendor/ts-fsrs-5.2.3.mjs
+!/NOTICES.md
+!/LICENSE
